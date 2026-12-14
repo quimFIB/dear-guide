@@ -112,13 +112,13 @@ through both renames unchanged, which is what makes naming it here safe."
                         (or (string-join (alist-get 'depends d) ", ") "—")))
         (insert (format "  opens      %s\n"
                         (or (string-join (alist-get 'children d) ", ") "—")))
-        (when-let ((f (and e (alist-get 'falsifier e))))
+        (when-let* ((f (and e (alist-get 'falsifier e))))
           (insert (format "  falsifier  %s\n" f)))
-        (when-let ((s (and e (alist-get 'source e))))
+        (when-let* ((s (and e (alist-get 'source e))))
           (insert (format "  source     %s\n" s)))
-        (when-let ((a (and e (alist-get 'answer e))))
+        (when-let* ((a (and e (alist-get 'answer e))))
           (insert "\n" a "\n"))
-        (when-let ((n (alist-get 'note v)))
+        (when-let* ((n (alist-get 'note v)))
           (insert "\n" n "\n"))
         (dolist (h (alist-get 'history d))
           (insert (format "\n superseded: “%s” → %s\n   %s\n"
@@ -247,7 +247,7 @@ checks the same things again — a user in another editor never runs this."
 (defun dgraph-finish ()
   "Save and hand the buffer back to `dg'."
   (interactive)
-  (when-let ((complaint (dgraph--check)))
+  (when-let* ((complaint (dgraph--check)))
     (goto-char (car (dgraph--input-bounds)))
     (user-error "Not finishing: %s (C-c C-k to abort instead)" complaint))
   (save-buffer)

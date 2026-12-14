@@ -809,7 +809,7 @@ def test_the_broker_reads_the_floor_from_the_plan_it_is_given(tmp_path):
     """`--plan`'s `confine` is the declaration; an unreadable plan is refused
     rather than read as `off`."""
     from dgraph import agent_cli
-    import click
+    import typer
     plan = tmp_path / "env.json"
     plan.write_text(json.dumps({"decide": "never", "apply": "never",
                                 "write": "launch", "area": "open",
@@ -819,7 +819,7 @@ def test_the_broker_reads_the_floor_from_the_plan_it_is_given(tmp_path):
     assert agent_cli._declared_confine(str(plan)) == "require"
     assert agent_cli._declared_confine(None) is None
     plan.write_text("{not json", encoding="utf-8")
-    with pytest.raises(click.exceptions.Exit):
+    with pytest.raises(typer.Exit):
         agent_cli._declared_confine(str(plan))
 
 

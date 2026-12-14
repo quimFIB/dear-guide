@@ -96,12 +96,15 @@ def test_recipe_still_shows_what_the_page_highlights(slug, layer, tmp_path):
 
 #: What a fresh run legitimately differs in: op refs (four letters from
 #: `pending.REF_ALPHABET`), dates, durations, commit hashes, and the paths of
-#: this checkout and the work directory. Anything else is drift.
+#: this checkout and the work directory. And the brackets round an argument in
+#: a usage line, which are typer's and change with its version. Anything else is
+#: drift.
 _NOISE = [
     (re.compile(r"\b[a-hj-km-np-z]{4}\b"), "REF"),
     (re.compile(r"\b\d{4}-\d\d-\d\d\b"), "DATE"),
     (re.compile(r"(?<![\w.])[+-]?\d+(?:\.\d+)?(?:ms|s|m|h)\b"), "SPAN"),
     (re.compile(r"\b[0-9a-f]{12}\b"), "HASH"),
+    (re.compile(r"\[\[([A-Z]+)\.\.\.\]\]\.\.\."), r"[\1...]"),
 ]
 
 

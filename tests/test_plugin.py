@@ -461,13 +461,30 @@ def test_the_host_accepts_what_we_ship(target):
     assert "Validation passed" in r.stdout, r.stdout + r.stderr
 
 
-def test_the_manifests_validate():
+@pytest.fixture
+def shipped(tmp_path):
+    """The repo without what it ignores, which is what an install receives. A
+    private `CLAUDE.md` at the root is a warning to `--strict`, and nobody who
+    installs the plugin gets one."""
+    r = subprocess.run(["git", "ls-files", "-z", "--cached", "--others",
+                        "--exclude-standard"],
+                       cwd=str(ROOT), capture_output=True, text=True)
+    if r.returncode != 0:
+        return ROOT     # not a checkout, so nothing ignored came with it
+    for name in filter(None, r.stdout.split("\0")):
+        if (ROOT / name).is_file():
+            (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / name, tmp_path / name)
+    return tmp_path
+
+
+def test_the_manifests_validate(shipped):
     """The marketplace and plugin manifests, by the same authority."""
     claude = shutil.which("claude")
     if not claude:
         pytest.skip("the claude CLI is not on PATH")
     r = subprocess.run([claude, "plugin", "validate", ".", "--strict"],
-                       cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+                       cwd=str(shipped), capture_output=True, text=True, timeout=120)
     assert "Validation passed" in r.stdout, r.stdout + r.stderr
 
 
@@ -977,14 +994,14 @@ def test_the_hooks_cover_both_mechanisms():
 
 
 @pytest.mark.skipif(shutil.which("claude") is None, reason="claude not installed")
-def test_claude_plugin_validate_is_happy():
+def test_claude_plugin_validate_is_happy(shipped):
     """Skipped when the subcommand is unavailable as well as when `claude` is:
     a CLI upgrade must not be able to turn this into a false failure."""
     probe = subprocess.run(["claude", "plugin", "validate", "--help"],
                            capture_output=True, text=True)
     if probe.returncode != 0:
         pytest.skip("`claude plugin validate` not available")
-    r = subprocess.run(["claude", "plugin", "validate", str(ROOT), "--strict"],
+    r = subprocess.run(["claude", "plugin", "validate", str(shipped), "--strict"],
                        capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
 

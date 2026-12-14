@@ -21,6 +21,7 @@ import subprocess
 import threading
 import urllib.error
 import urllib.request
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -1074,7 +1075,9 @@ def test_a_later_result_brings_the_finding_back(srv, late, both):
     assert not cross.late_evidence(tg, Graph.load(), "D01")
 
     # A second completion, which is what a later result is: the first stays.
-    finished(tg.tasks["T01"], "2026-12-01", "re-run, and it does not hold")
+    # Tomorrow, since the reading above is dated today.
+    later = (date.today() + timedelta(days=1)).isoformat()
+    finished(tg.tasks["T01"], later, "re-run, and it does not hold")
     tg.save(both / "tasks.json")
     assert cross.late_evidence(TaskGraph.load(both / "tasks.json"),
                                Graph.load(), "D01")
