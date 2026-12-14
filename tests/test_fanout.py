@@ -1400,7 +1400,7 @@ def test_a_roster_under_session_mode_points_at_the_session_not_a_variable(proj):
     assert 'dg task start "$DG_TASK"' not in scout
     assert "named by the session that spawned you" in scout
     assert "Do not stop after one task." in scout, "the open loop survives"
-    assert any("relocated" in why for what, _, why in fanout.SESSION_LOSSES
+    assert any("relocated" in why for what, why in fanout.SESSION_LOSSES
                if what == "$DG_TASK")
 
 
@@ -1429,16 +1429,17 @@ def test_the_agent_is_told_what_it_must_carry_itself(proj):
     assert "park before you stop" in scout
 
 
-@pytest.mark.parametrize("host,expected", [("claude", 0), ("opencode", 1)])
-def test_the_opencode_loss_is_named_only_where_it_applies(proj, host, expected):
-    """Five of the losses are permanent consequences of in-process spawning.
-    The sixth is opencode#5894 and may go away, so it is marked rather than
-    merged — and an agent running under the other host is not told about a
-    defect in a runner it is not using."""
+@pytest.mark.parametrize("host", ["claude", "opencode"])
+def test_the_session_losses_are_the_same_on_both_hosts(proj, host):
+    """Each is a consequence of in-process spawning. opencode had one more while
+    its plugin hook did not run for subagents (opencode#5894); on 2.2.5 it runs,
+    and an agent told its commits are unjudged would be told something false."""
     scout = fanout.render_scout(
         replace(fanout.defaults(proj), mode="session", confine="off",
                 host=host), proj)
-    assert scout.count("opencode#5894") == expected
+    for what, why in fanout.SESSION_LOSSES:
+        assert f"- **{what}** — {why}" in scout
+    assert "5894" not in scout
 
 
 def test_assignment_is_chosen_against_work_in_flight(proj):

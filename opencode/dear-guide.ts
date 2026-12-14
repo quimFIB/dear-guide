@@ -138,9 +138,8 @@ export default Plugin.define({
      * information reaches a different decider, which is the honest translation
      * of a verdict opencode cannot express.
      *
-     * KNOWN HOLE, documented rather than worked around: `tool.execute.before`
-     * does not fire for tool calls made by subagents spawned through the `task`
-     * tool (opencode issue #5894).
+     * It runs for a subagent's tool calls too, checked on OpenCode 2.2.5.
+     * opencode issue #5894 reported that it did not.
      */
     await ctx.tool.hook("execute.before", async (event) => {
       if (off()) return

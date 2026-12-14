@@ -298,10 +298,10 @@ plugin's environment is the host's.
 
 ## Known limits
 
-- **opencode: the gate does not see subagent shell calls.**
-  `tool.execute.before` is not invoked for tools run by agents spawned through
-  the `task` tool ([opencode#5894](https://github.com/sst/opencode/issues/5894)),
-  so a commit made from inside one is not gated.
+- **opencode: subagents are judged on 2.2.5, and earlier versions are
+  unchecked.** [opencode#5894](https://github.com/sst/opencode/issues/5894)
+  reported that a plugin was not consulted for their tool calls. On 2.2.5 it is,
+  for commits, removals and writes alike.
 - **opencode: injecting the brief is the one part not guaranteed by the API.**
   There is no session-start hook, so the plugin prepends to the first user
   message. If a future version stops honouring that, `/dg-brief` still works.

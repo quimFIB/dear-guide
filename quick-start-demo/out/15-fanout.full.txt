@@ -196,7 +196,8 @@ $ dg-agent setup --mode session --preset contributor --focus D06 --agents 2 --bu
 · 1 more could run beside these: T11
 ! mode session: the agents are spawned by the session, so these are advisory here
     · $DG_AGENT — a subagent shares the session's environment, so without a `DG_AGENT=<name>` 
-prefix on every call it reads as the supervisor (D32)
+prefix on every call it reads as the supervisor, and the write scope is never consulted for its 
+edits (D32)
     · the confinement floor — no `dg-agent run` parent to prepend it (D33)
     · the budget — the same; `$DG_BUDGET` is advisory and `dg-agent expire` the only backstop 
 (D33)
@@ -206,8 +207,7 @@ hands each agent its task in the spawn instructions instead (D61)
 floor (D40)
     roster T04, T05 — one agent per task, in this order: name each agent's task in its spawn 
 instructions; there is no `$DG_TASK` here
-    this mode is the plugin's workflow (`/dg:fanout`); from a terminal nothing refuses it, but 
-… 261 more line(s)
+… 262 more line(s)
 # Turning a proposal down leaves the others where they are.
 $ b=$(dg-agent claim)
 agile-azimuth
@@ -215,8 +215,8 @@ agile-azimuth ▸ $ dg add --id D09 --area ux --title 'Should search paginate?' 
 staged add D09
 $ dg pending
 STAGED  2 op(s) in 1 act(s)
-  ┌ 0  ajvf  add_vertex  D09  Should search paginate? [ux]   ·  by agile-azimuth
-  └ 1  fzbn  add_edge    D05  → D09                           ·  by agile-azimuth
+  ┌ 0  gcxk  add_vertex  D09  Should search paginate? [ux]   ·  by agile-azimuth
+  └ 1  wjjn  add_edge    D05  → D09                           ·  by agile-azimuth
 staged by  agile-azimuth 2
   `dg pending --agent <name>` for one writer alone
 `dg apply` to write, `dg drop <id>` to unstage

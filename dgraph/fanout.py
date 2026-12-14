@@ -116,33 +116,28 @@ HOSTS = {
 #: could.
 MODES = ("process", "session")
 
-#: What `--mode session` gives up, and on which host. `D52`'s declared list, in
+#: What `--mode session` gives up, on either host. `D52`'s declared list, in
 #: one place so the prompt, the setup report and `agentic/RUNNING.md` cannot
 #: come to disagree about it.
 #:
-#: The first four are permanent consequences of in-process spawning and hold
-#: everywhere. The last is an opencode bug with an issue number, which is why it
-#: is marked rather than merged into the others: it may simply go away, and a
-#: reader deciding between hosts needs to know which losses are architecture and
-#: which are a defect.
+#: Every one is a consequence of in-process spawning. There was a sixth, for
+#: opencode alone: its plugin hook was reported not to run for subagents
+#: (opencode#5894). On 2.2.5 it runs, so the commit gate fires there as well.
 SESSION_LOSSES = (
-    ("$DG_AGENT", None,
+    ("$DG_AGENT",
      "a subagent shares the session's environment, so without a "
-     "`DG_AGENT=<name>` prefix on every call it reads as the supervisor (D32)"),
-    ("the confinement floor", None,
+     "`DG_AGENT=<name>` prefix on every call it reads as the supervisor, and "
+     "the write scope is never consulted for its edits (D32)"),
+    ("the confinement floor",
      "no `dg-agent run` parent to prepend it (D33)"),
-    ("the budget", None,
+    ("the budget",
      "the same; `$DG_BUDGET` is advisory and `dg-agent expire` the only "
      "backstop (D33)"),
-    ("$DG_TASK", None,
+    ("$DG_TASK",
      "not lost but relocated: the setup report prints the roster, so the "
      "session hands each agent its task in the spawn instructions instead (D61)"),
-    ("a relayed verdict's claim to `person`", None,
+    ("a relayed verdict's claim to `person`",
      "the channel cannot prove a person wrote it with no floor (D40)"),
-    ("`dg gate --write` and the commit gate", "opencode",
-     "`tool.execute.before` does not fire for `task`-tool subagents "
-     "(opencode#5894) — absent here, not weakened, and `commit` and `rm` are "
-     "the two irreversible things"),
 )
 
 
@@ -1140,14 +1135,7 @@ def _mode_prose(plan: Plan) -> str:
     # the mode and nothing else.
     if plan.mode != "session":
         return ""
-    # Filtered by host, like the setup report and for a better reason: this one
-    # is read by an *agent*, and telling it about a defect in a runner it is not
-    # running under is noise in the one document it must act on.
-    rows = []
-    for what, host, why in SESSION_LOSSES:
-        if host and host != plan.host:
-            continue
-        rows.append(f"- **{what}** — {why}")
+    rows = [f"- **{what}** — {why}" for what, why in SESSION_LOSSES]
     return (
         "## Where you are running, and what it costs\n"
         "\n"

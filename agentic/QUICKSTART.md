@@ -221,12 +221,11 @@ passed `--roster` or setup computed one, the report prints it, and nothing sets
 one agent per id, in order — the prompt tells the agent to look there rather
 than in a variable (`D61`).
 
-**On opencode it is weaker still**, and this is worth a second look rather than
-a footnote: `tool.execute.before` does not fire for `task`-tool subagents
-([opencode#5894](https://github.com/sst/opencode/issues/5894)), so the write
-scope and the commit gate are *absent* there rather than advisory — and
-`commit` and `rm` are the two irreversible things. A fan-out launched as
-separate `opencode run` processes is unaffected, which is Recipe 1 or 2.
+**On opencode it is no weaker than on Claude Code, from 2.2.5.** The commit gate
+fires for subagents there as it does here. Earlier versions are unchecked, and
+[opencode#5894](https://github.com/sst/opencode/issues/5894) reported that it did
+not: on one of those, use Recipe 1 or 2, whose agents are separate `opencode run`
+processes.
 
 **Prefer Recipe 2 where you can.** A session can hold the tray, broker consent
 and drive the whole run without spawning anything itself, and that gives up

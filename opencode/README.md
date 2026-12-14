@@ -82,24 +82,20 @@ the plugin's environment is the host's.
 
 ## Six limits worth knowing
 
-- **The gate does not see subagent tool calls.** `tool.execute.before` is not
-  invoked for tools run by agents spawned through the `task` tool
-  ([opencode#5894](https://github.com/sst/opencode/issues/5894)), so a commit
-  made from inside one is not gated — and neither is a write, which matters
-  more now that the write scope rides the same hook. A fan-out launched as
-  separate `opencode run` processes is unaffected; one launched through the
-  `task` tool is not scoped at all. Claude Code has no equivalent gap, so this
-  is a reason to prefer separate processes here.
+- **Subagents are judged on OpenCode 2.2.5, and earlier versions are
+  unchecked.** `execute.before` runs there for the tools a subagent calls: a
+  commit, a `dg rm`, and a `write` or `edit` outside the scope were each refused
+  from inside one. [opencode#5894](https://github.com/sst/opencode/issues/5894)
+  reported that it did not, which is what this file used to say. Which version
+  changed it is not known, so on an older one, try a commit from a subagent
+  before relying on it.
 
-  **This is what `--mode session` costs on this host, and it is the worst of
-  the six.** That mode has the session spawn its agents with the `task` tool,
-  so neither the write scope nor the commit gate fires for them — absent, not
-  weakened, and `commit` and `rm` are the two irreversible things. The other
-  five losses the mode declares are consequences of in-process spawning and
-  hold on every host; this one is a defect with an issue number and may simply
-  go away. `dg-agent setup --mode session --host opencode` names it among the
-  rest, and `agentic/QUICKSTART.md` Recipe 4 says when the mode is worth it at
-  all.
+  **The write scope still needs `$DG_AGENT`, and a subagent has only
+  opencode's own environment.** Under `--mode session` nothing sets it there, so
+  the scope is not consulted while the commit gate is. That comes from spawning
+  in-process and is the same on Claude Code; `dg-agent setup --mode session`
+  lists it with the mode's other losses, and `agentic/QUICKSTART.md` Recipe 4
+  says when the mode is worth it at all.
 - **The write scope does not cover the `patch` tool.** In V2 `write` and `edit`
   name their target in `path`; the adapter also accepts V1's `filePath`. `patch`
   takes `patchText` — one diff that may touch several files — so there is no
@@ -119,7 +115,8 @@ the plugin's environment is the host's.
   only typechecked. An out-of-scope `write` is refused with the gate's reason
   reaching the model, which asked the person rather than retrying — which is
   what `ask` degrading to a throw is supposed to buy. An in-scope `write`
-  passes with nothing said.
+  passes with nothing said. Both were run again on 2.2.5, from a session and
+  from a subagent.
 
 - **opencode has its own opinion about reads, and it is not this one.** The
   scope never judges a read, but opencode's own permission layer refuses a

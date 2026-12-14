@@ -81,7 +81,7 @@ def test_patch_is_excluded_and_the_reason_is_written_down():
     ts = ADAPTER.read_text()
     block = ts[ts.index("const WRITERS"):ts.index("const field")]
     assert "patch:" not in block
-    assert "patchText" in ts and "KNOWN HOLE" in ts
+    assert "patchText" in ts
 
 
 def test_the_opencode_adapter_carries_the_reason_into_the_throw():

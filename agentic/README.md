@@ -75,7 +75,7 @@ the `host` floor, saying no line it writes could apply it, and asks for
 |---|---|---|---|---|
 | `dg`'s own rules | ✓ | ✓ | ✓ | ✓ |
 | the budget | `dg-agent run` | `dg-agent run` | `dg-agent run` | advisory |
-| the gate | every tool call | every tool call except `task` subagents ([opencode#5894](https://github.com/sst/opencode/issues/5894)) and `patch` targets | only if the script calls `dg gate` itself | advisory, and absent on opencode |
+| the gate | every tool call | every tool call except `patch` targets; subagents checked on 2.2.5 only ([`opencode/README.md`](../opencode/README.md)) | only if the script calls `dg gate` itself | advisory |
 | the floor | `host` on Linux, WSL2 or macOS, or `bwrap` | `bwrap`, Linux only | `bwrap`, Linux only | none |
 
 **Where a floor exists.** Claude Code's sandbox runs on macOS, where it is the

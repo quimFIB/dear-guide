@@ -626,11 +626,8 @@ def agent_setup(
     if plan.mode == "session":
         cli.con.print(f"[yellow]![/] mode [bold]session[/]: the agents are "
                       f"spawned by the session, so these are advisory here")
-        for what, host, why in fanout.SESSION_LOSSES:
-            if host and host != plan.host:
-                continue
-            where = f" [yellow]({host} only)[/]" if host else ""
-            cli.con.print(f"    [dim]·[/] {cli._x(what)}{where} "
+        for what, why in fanout.SESSION_LOSSES:
+            cli.con.print(f"    [dim]·[/] {cli._x(what)} "
                           f"[dim]— {cli._x(why)}[/]")
         if plan.roster:
             # The caller is the carrier (`D61`): nothing sets `$DG_TASK` in
