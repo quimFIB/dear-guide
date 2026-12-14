@@ -178,7 +178,7 @@ from the prefix the install put on the link.
 | `/dg:fanout` | `/dg-fanout` | who holds a name, what each is holding, and what is staged — before running several agents against one graph |
 | `/dg:version` | `/dg-version` | the commit the installed `dg` is from — beta has no release number to print |
 | `/dg:procedure` | `/dg-procedure` | write down how this project decides: asks the owner one section at a time and saves `PROCEDURE.md`, which `dg brief` then names in every session with a person in it |
-| `/dg:settle [id]` | `/dg-settle [id]` | settle an open question together: what it asks, a small example, a proposal if there is one, and as much back and forth as you want. `dg decide` is refused until you type `/dg:settle accept`, or `/dg:settle stop` to end it with nothing recorded |
+| `/dg:settle [id]` | `/dg-settle [id]` | settle an open question together: what it asks, a small example, a proposal if there is one, and as much back and forth as you want. `/dg:settle info`, `/dg:settle example` and `/dg:settle proposal` show again what is being decided, the running example, and exactly what accepting would record. `dg decide` is refused until you type `/dg:settle accept`, or `/dg:settle stop` to end it with nothing recorded |
 
 Four of them are worth a note.
 

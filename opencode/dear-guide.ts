@@ -54,12 +54,14 @@ const DEADLINE = "100"
  * test keeps the two equal.
  *
  * The command starts a hold on recording an answer, and `accept` or `stop`
- * after it ends the hold. What the hold refuses is `dgraph/gate.py`, as on
- * Claude Code, where `hooks/settle.py` keeps the same fact.
+ * after it ends the hold. `info`, `example` and `proposal` only show something
+ * again, and leave the hold as it is. What the hold refuses is
+ * `dgraph/gate.py`, as on Claude Code, where `hooks/settle.py` keeps the same fact.
  */
 const SETTLE =
   /The person is settling an open question \*\*with\*\* you\. They typed: *([a-z]*)/i
 const ENDS = ["accept", "stop"]
+const SHOWS = ["info", "example", "proposal"]
 
 /** The same switch both Claude Code hooks honour. Documented in the README. */
 function off(): boolean {
@@ -141,15 +143,17 @@ export default Plugin.define({
       return out && out.trim() ? out.trim() : null
     }
 
-    /** On with the command, off with `accept` or `stop`. Any other message
-     *  leaves it as it was. */
+    /** On with the command, off with `accept` or `stop`. The words that only
+     *  show something, and any other message, leave it as it was. */
     await ctx.session.hook("prompt", async (event) => {
       if (!event.sessionID) return
       const typed = SETTLE.exec(event.prompt?.text ?? "")
       if (!typed) return
+      const word = typed[1].toLowerCase()
+      if (SHOWS.includes(word)) return
       const key = holdKey(event.sessionID)
       try {
-        if (ENDS.includes(typed[1].toLowerCase())) await ctx.storage.remove(key)
+        if (ENDS.includes(word)) await ctx.storage.remove(key)
         else await ctx.storage.set(key, true)
       } catch (error) {
         console.error("dear-guide could not change the hold on this session:", error)

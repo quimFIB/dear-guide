@@ -2,8 +2,9 @@
 """Remember that a person is settling a question, until they say otherwise.
 
 `/dg:settle` starts a hold on recording an answer, and only `/dg:settle accept`
-or `/dg:settle stop` ends it. What the hold refuses is `dgraph/gate.py`, reached
-through `hooks/precommit.py`; this file only keeps the fact, one empty file per
+or `/dg:settle stop` ends it; `info`, `example` and `proposal` only show
+something again and do neither. What the hold refuses is `dgraph/gate.py`,
+reached through `hooks/precommit.py`; this file only keeps the fact, one empty file per
 session in the plugin's own data directory.
 
 Two events reach it, and which one is the point:
@@ -29,6 +30,10 @@ COMMAND = "dg:settle"
 
 #: The first word after the command that ends a hold.
 ENDS = ("accept", "stop")
+
+#: The ones that ask to see something again. They leave the hold as it is:
+#: starting one here would refuse `dg decide` after the question was settled.
+SHOWS = ("info", "example", "proposal")
 
 
 def off() -> bool:
@@ -61,6 +66,8 @@ def main() -> int:
         return 0
 
     first = re.match(r"\s*([a-z]*)", str(args or ""), re.I).group(1).lower()
+    if first in SHOWS:
+        return 0
     if first in ENDS and not typed:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",

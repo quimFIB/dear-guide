@@ -186,33 +186,41 @@ def test_settle_is_recognised_by_the_line_the_command_opens_with():
     ts = ADAPTER.read_text()
     pattern = re.search(r"const SETTLE =\s+(/.+/i)\n", ts).group(1)
     ends = re.search(r"const ENDS = (\[.+\])\n", ts).group(1)
+    shows = re.search(r"const SHOWS = (\[.+\])\n", ts).group(1)
     body = (ROOT / "commands" / "settle.md").read_text(
         encoding="utf-8").split("---\n", 2)[2]
     want = {"D12": "hold", "": "hold", "acceptable": "hold",
-            "accept": "end", "Accept, but shorter": "end", "stop": "end"}
+            "accept": "end", "Accept, but shorter": "end", "stop": "end",
+            "info": "show", "Proposal": "show", "example with two": "show"}
     texts = [body.replace("$ARGUMENTS", typed) for typed in want]
-    script = (f"const p = {pattern}, ends = {ends};"
+    script = (f"const p = {pattern}, ends = {ends}, shows = {shows};"
               "for (const t of JSON.parse(process.argv[1])) {"
               " const m = p.exec(t);"
-              " console.log(!m ? 'none' : ends.includes(m[1].toLowerCase())"
-              " ? 'end' : 'hold') }")
+              " const w = m && m[1].toLowerCase();"
+              " console.log(!m ? 'none' : ends.includes(w) ? 'end'"
+              " : shows.includes(w) ? 'show' : 'hold') }")
     out = subprocess.run(
         ["node", "-e", script, json.dumps([*texts, "yes, record it"])],
         capture_output=True, text=True, timeout=30)
     assert out.stdout.split() == [*want.values(), "none"], out.stdout + out.stderr
 
 
-def test_both_hosts_end_a_hold_on_the_same_words():
-    theirs = re.search(r"const ENDS = \[(.+)\]", ADAPTER.read_text()).group(1)
-    ours = re.search(r"^ENDS = \((.+)\)$",
+@pytest.mark.parametrize("name", ["ENDS", "SHOWS"])
+def test_both_hosts_read_the_same_words_after_settle(name):
+    theirs = re.search(rf"const {name} = \[(.+)\]", ADAPTER.read_text()).group(1)
+    ours = re.search(rf"^{name} = \((.+)\)$",
                      (ROOT / "hooks" / "settle.py").read_text(), re.M).group(1)
     assert theirs == ours
+    command = (ROOT / "commands" / "settle.md").read_text(encoding="utf-8")
+    for word in re.findall(r'"(\w+)"', ours):
+        assert f"`{word}`" in command, word
 
 
 def test_the_hold_is_the_gates_rule_and_only_the_command_ends_it():
     ts = ADAPTER.read_text()
     assert 'held ? ["--settling"] : []' in ts
     assert "if (!typed) return" in ts, "another message leaves the hold alone"
+    assert "if (SHOWS.includes(word)) return" in ts
     assert ts.count("ctx.storage.remove(") == 1
 
 

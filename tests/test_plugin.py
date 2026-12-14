@@ -906,6 +906,20 @@ def test_the_model_can_start_the_hold_and_never_end_it(settle):
         assert not settle.runs(), word
 
 
+@pytest.mark.parametrize("args", ["info", "example", "Proposal",
+                                  "example with two writers"])
+def test_asking_to_see_something_again_leaves_the_hold_as_it_was(settle, args):
+    """Typed after `accept`, one that started a hold would refuse the next
+    `dg decide` over a question already settled."""
+    settle.typed(args)
+    settle.called(args)
+    assert settle.runs(), "it starts nothing"
+    settle.typed("D02")
+    settle.typed(args)
+    settle.called(args)
+    assert not settle.runs(), "and it ends nothing"
+
+
 def test_another_command_does_not_touch_the_hold(settle):
     settle.typed("D02")
     settle.typed("accept", name="other:settle")

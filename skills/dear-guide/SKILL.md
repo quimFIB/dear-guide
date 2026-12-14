@@ -387,7 +387,9 @@ One question at a time, in this order:
    to be chosen, and what turns on it.
 2. **Show the smallest example that exhibits it**, with the options side by
    side. Run it if it can be run, and show what it printed. If the options
-   behave the same on it, say so, and show where they do differ.
+   behave the same on it, say so, and show where they do differ. This is the
+   running example, and the talk stays on it. If they ask for another, say
+   whether it replaces this one or only illustrates a side point.
 3. **Propose an answer if you have one**, with its cost, what would favour the
    others, and the falsifier you would record. This step is optional: *"these
    are the options and I cannot separate them"* is a complete report.
@@ -395,7 +397,9 @@ One question at a time, in this order:
    change the draft for as long as they like, and none of that is an answer.
    When the draft changes, show the whole of it again. Stage nothing until they
    run the command again with `accept`; `dg decide` is refused until then, and
-   only they can lift that. With `stop`, nothing is recorded.
+   only they can lift that. With `stop`, nothing is recorded. With `info`,
+   `example` or `proposal`, show again what is being decided, the running
+   example, or the draft exactly as `accept` would record it, and keep waiting.
 5. **Record what they accepted**, with `dg decide` and `dg apply`. Their verdict
    is the review, so there is no second one.
 
