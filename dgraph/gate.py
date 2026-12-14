@@ -229,12 +229,22 @@ def _dg_removal(argv: list[str]) -> str | None:
     without `--yes` when nobody is at a terminal — so a miss costs a prompt,
     not the safeguard.
     """
+    words = _dg_words(argv)
+    for name in REMOVALS:
+        if tuple(words[:len(name)]) == name:
+            return "dg " + " ".join(name)
+    return None
+
+
+def _dg_words(argv: list[str]) -> list[str]:
+    """The bare words after `dg` in this one command — the subcommand first —
+    or nothing if it does not run `dg`."""
     i = 0
     while i < len(argv) and (ASSIGNMENT.match(argv[i]) or argv[i] in WRAPPERS):
         i += 1
     argv = argv[i:]
     if not argv or os.path.basename(argv[0]) != "dg":
-        return None
+        return []
     words: list[str] = []
     i = 1
     while i < len(argv):
@@ -247,10 +257,7 @@ def _dg_removal(argv: list[str]) -> str | None:
             continue
         words.append(tok)
         i += 1
-    for name in REMOVALS:
-        if tuple(words[:len(name)]) == name:
-            return "dg " + " ".join(name)
-    return None
+    return words
 
 
 def _removals(command: str) -> list[str]:
@@ -259,6 +266,39 @@ def _removals(command: str) -> list[str]:
     except ValueError:
         return []
     return [r for r in (_dg_removal(seg) for seg in segments) if r]
+
+
+def settling_verdict(command: str) -> dict:
+    """Refuse `dg decide` while a person is settling a question.
+
+    Asked only when the host says so (`dg gate --settling`): the person ran the
+    `settle` command and has not accepted an answer yet. The host knows that
+    and this module cannot, so the host holds the fact and the rule is here.
+
+    Not in `TRIGGERS`, because it is not a property of the command alone. An
+    adapter that is holding sends every command and skips the fast path, as it
+    does for an agent.
+
+    The misses are the ones `_dg_removal` lists. A hold is against recording an
+    answer early, not against a model working to get round it.
+    """
+    if _off():
+        return _allow()
+    try:
+        segments = _segments(command)
+    except ValueError:
+        return _allow()
+    if not any(_dg_words(seg)[:1] == ["decide"] for seg in segments):
+        return _allow()
+    return {
+        "verdict": "deny",
+        "reason": "The person is settling a question with you and has not "
+                  "accepted an answer. Only they can, by typing the settle "
+                  "command with `accept` after it; `stop` ends it with nothing "
+                  "recorded. Anything else they say, a yes included, leaves "
+                  "this in place. Show them the answer you would record, name "
+                  "that command, and wait.",
+    }
 
 
 def _commits(command: str) -> list[_Commit]:
@@ -473,15 +513,23 @@ def _origin(v) -> str | None:
 
 
 def verdict(command: str, proj: project.Project | None = None,
-            deadline: float | None = None) -> dict:
+            deadline: float | None = None, settling: bool = False) -> dict:
     """The gate. Never raises, never blocks on anything, always answers.
 
     "Never raises" is load-bearing: both host adapters read a crash as "no
     verdict" and run the command, so an exception here is a gate that fails
     open on exactly the state it cannot vouch for. Anything unexpected
     therefore becomes a deny that says what could not be read.
+
+    `settling` adds the rule in `settling_verdict`, and is the caller's to say.
     """
     try:
+        # First, and alone when it refuses: there is no sense in asking a
+        # broker whether an agent may run a command that is not going to run.
+        if settling:
+            held = settling_verdict(command)
+            if held["verdict"] != "allow":
+                return held
         # Two questions, one answer. `exec_verdict` asks whether this agent may
         # run this at all; `_verdict` asks whether the command would leave the
         # record contradicting itself. Only the second is about `TRIGGERS`, and

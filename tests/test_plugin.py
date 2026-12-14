@@ -26,7 +26,8 @@ from dgraph.render import write
 ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / "skills" / "dear-guide" / "SKILL.md"
 HOOKS = ROOT / "hooks"
-ADAPTERS = [HOOKS / "brief.py", HOOKS / "precommit.py", HOOKS / "prewrite.py"]
+ADAPTERS = [HOOKS / "brief.py", HOOKS / "precommit.py", HOOKS / "prewrite.py",
+            HOOKS / "settle.py"]
 MANIFEST = ROOT / ".claude-plugin" / "plugin.json"
 MARKET = ROOT / ".claude-plugin" / "marketplace.json"
 COMMANDS = sorted((ROOT / "commands").glob("*.md"))
@@ -832,6 +833,93 @@ def test_precommit_is_silent_when_switched_off(project_dir):
     assert _pre(project_dir, "git commit -m x", env=env).stdout == ""
 
 
+# ---- settling a question with a person ---------------------------------
+
+
+@pytest.fixture
+def settle(project_dir, tmp_path):
+    """One session, and what happens in it: `typed` by the person, `called` by
+    the model, and whether a command `runs`."""
+    env = {**os.environ, "CLAUDE_PLUGIN_DATA": str(tmp_path / "data")}
+    env.pop("DG_AGENT", None)
+
+    class Session:
+        id = "s1"
+
+        def typed(self, args, name="dg:settle"):
+            return run_hook(HOOKS / "settle.py", {
+                "session_id": self.id, "hook_event_name": "UserPromptExpansion",
+                "command_name": name, "command_args": args}, env=env)
+
+        def called(self, args):
+            return run_hook(HOOKS / "settle.py", {
+                "session_id": self.id, "hook_event_name": "PreToolUse",
+                "tool_name": "Skill",
+                "tool_input": {"skill": "dg:settle", "args": args}}, env=env)
+
+        def runs(self, command="dg decide D02 --answer x", **more):
+            r = run_hook(HOOKS / "precommit.py", {
+                "session_id": self.id, "tool_name": "Bash",
+                "cwd": str(project_dir), "tool_input": {"command": command},
+                **more}, cwd=project_dir, env=env)
+            assert r.returncode == 0, r.stderr
+            if not r.stdout.strip():
+                return True
+            out = json.loads(r.stdout)["hookSpecificOutput"]
+            assert out["permissionDecision"] == "deny"
+            assert "accept" in out["permissionDecisionReason"]
+            return False
+
+    return Session()
+
+
+def test_an_answer_is_held_until_the_person_accepts_one(settle):
+    assert settle.runs(), "nothing is held before the command"
+    settle.typed("D02")
+    assert not settle.runs()
+    assert not settle.runs(), "and it is still held the next time"
+    assert settle.runs("dg context D02 --full")
+    assert not settle.runs(agent_id="a1", agent_type="general-purpose"), \
+        "a subagent is held with its session"
+    settle.typed("accept, but say why")
+    assert settle.runs()
+
+
+def test_stop_ends_the_hold_and_another_session_never_had_it(settle):
+    settle.typed("")
+    settle.id = "s2"
+    assert settle.runs()
+    settle.id = "s1"
+    assert not settle.runs()
+    settle.typed("Stop")
+    assert settle.runs()
+
+
+def test_the_model_can_start_the_hold_and_never_end_it(settle):
+    """Asked in prose, a model runs the command itself. If `accept` worked from
+    there it would be accepting its own proposal."""
+    settle.called("D02")
+    assert not settle.runs()
+    for word in ("accept", "stop"):
+        out = json.loads(settle.called(word).stdout)["hookSpecificOutput"]
+        assert out["permissionDecision"] == "deny", word
+        assert not settle.runs(), word
+
+
+def test_another_command_does_not_touch_the_hold(settle):
+    settle.typed("D02")
+    settle.typed("accept", name="other:settle")
+    assert not settle.runs()
+
+
+def test_a_hold_that_could_not_be_kept_is_said():
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PLUGIN_DATA"}
+    r = run_hook(HOOKS / "settle.py", {
+        "session_id": "s1", "hook_event_name": "UserPromptExpansion",
+        "command_name": "dg:settle", "command_args": "D02"}, env=env)
+    assert r.returncode == 0 and "systemMessage" in json.loads(r.stdout)
+
+
 # ---- the manifests -----------------------------------------------------
 
 
@@ -861,14 +949,15 @@ def test_every_hook_command_points_at_a_file_that_exists():
                 assert m, hook["command"]
                 assert (ROOT / m.group(1)).exists(), m.group(1)
                 seen += 1
-    # Two SessionStart entries for the brief, and two PreToolUse: the commit
-    # gate on Bash and the agent write scope on the editing tools.
-    assert seen == 4
+    # Two SessionStart entries for the brief; the commit gate on Bash and the
+    # agent write scope on the editing tools; and the hold `settle` starts, from
+    # a person typing it and from the model running it.
+    assert seen == 6
 
 
 def test_the_hooks_cover_both_mechanisms():
     spec = json.loads((HOOKS / "hooks.json").read_text())["hooks"]
-    assert set(spec) == {"SessionStart", "PreToolUse"}
+    assert set(spec) == {"SessionStart", "PreToolUse", "UserPromptExpansion"}
     matchers = [e.get("matcher") for e in spec["SessionStart"]]
     assert "compact" in " ".join(matchers)
 
@@ -1169,12 +1258,12 @@ def test_an_agent_skips_the_fast_path_in_both_adapters():
     python = (HOOKS / "precommit.py").read_text()
     assert "DG_AGENT" in python, \
         "precommit.py must skip the trigger list for an owned caller"
-    assert "if not owned and not any(" in python
+    assert "if not owned and not held and not any(" in python
 
     ts = (ROOT / "opencode" / "dear-guide.ts").read_text()
     assert "process.env.DG_AGENT" in ts, \
         "the opencode adapter must skip the trigger list for an owned caller"
-    assert "if (!owned && !TRIGGERS.some(" in ts
+    assert "if (!owned && !held && !TRIGGERS.some(" in ts
 
 
 def test_may_trigger_is_unconditional_for_an_owned_caller():

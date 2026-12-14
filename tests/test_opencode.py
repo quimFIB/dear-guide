@@ -6,6 +6,7 @@ checked here is that it parses, that it keeps to those two verbs, and that the
 hooks it registers are hooks opencode actually has.
 """
 
+import json
 import re
 import shutil
 import subprocess
@@ -113,9 +114,9 @@ def test_the_opencode_adapter_carries_the_reason_into_the_throw():
 #: adapter fails this and has to be argued for; that is the point of a list that
 #: cannot be generated.
 HOOKS_USED = {
-    "prompt": "the brief, on the first prompt of a session",
+    "prompt": "the brief, on the first prompt; and noticing a `settle`",
     "compaction": "the brief again, surviving a compaction",
-    "tool.execute.before": "the gate",
+    "tool.execute.before": "the gate, told when a question is being settled",
     "event.subscribe": "forgetting a session's brief once it has been compacted",
 }
 
@@ -170,6 +171,57 @@ def test_every_hook_the_adapter_uses_is_one_opencode_declares(record_property):
     for name, (filename, needle) in checks.items():
         declared = (types_dir / filename).read_text()
         assert needle in declared, (name, filename)
+
+
+# ---- settling a question with a person --------------------------------------
+
+
+def test_settle_is_recognised_by_the_line_the_command_opens_with():
+    """A command reaches the plugin as its text, so the pattern is a copy of a
+    line in `commands/settle.md`. Reworded there alone, the hold would stop
+    applying and nothing would say so. Run by node, so it is the adapter's own
+    pattern that is judged."""
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed")
+    ts = ADAPTER.read_text()
+    pattern = re.search(r"const SETTLE =\s+(/.+/i)\n", ts).group(1)
+    ends = re.search(r"const ENDS = (\[.+\])\n", ts).group(1)
+    body = (ROOT / "commands" / "settle.md").read_text(
+        encoding="utf-8").split("---\n", 2)[2]
+    want = {"D12": "hold", "": "hold", "acceptable": "hold",
+            "accept": "end", "Accept, but shorter": "end", "stop": "end"}
+    texts = [body.replace("$ARGUMENTS", typed) for typed in want]
+    script = (f"const p = {pattern}, ends = {ends};"
+              "for (const t of JSON.parse(process.argv[1])) {"
+              " const m = p.exec(t);"
+              " console.log(!m ? 'none' : ends.includes(m[1].toLowerCase())"
+              " ? 'end' : 'hold') }")
+    out = subprocess.run(
+        ["node", "-e", script, json.dumps([*texts, "yes, record it"])],
+        capture_output=True, text=True, timeout=30)
+    assert out.stdout.split() == [*want.values(), "none"], out.stdout + out.stderr
+
+
+def test_both_hosts_end_a_hold_on_the_same_words():
+    theirs = re.search(r"const ENDS = \[(.+)\]", ADAPTER.read_text()).group(1)
+    ours = re.search(r"^ENDS = \((.+)\)$",
+                     (ROOT / "hooks" / "settle.py").read_text(), re.M).group(1)
+    assert theirs == ours
+
+
+def test_the_hold_is_the_gates_rule_and_only_the_command_ends_it():
+    ts = ADAPTER.read_text()
+    assert 'held ? ["--settling"] : []' in ts
+    assert "if (!typed) return" in ts, "another message leaves the hold alone"
+    assert ts.count("ctx.storage.remove(") == 1
+
+
+def test_the_hold_outlives_the_process_and_covers_a_subagent():
+    """In a variable it ended whenever opencode restarted, with the conversation
+    still there to be continued; and a subagent's session is not the one held."""
+    ts = ADAPTER.read_text()
+    assert "await ctx.storage.set(key, true)" in ts
+    assert ".parentID" in ts[ts.index("const isHeld"):ts.index("On with the command")]
 
 
 def test_both_hosts_share_one_skill():

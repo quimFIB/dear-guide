@@ -48,6 +48,19 @@ const TRIGGERS = ["commit", "rm"]
  */
 const DEADLINE = "100"
 
+/**
+ * How the `settle` command is recognised, and what was typed after it: its
+ * opening line, since a command arrives as a prompt holding the file's text. A
+ * test keeps the two equal.
+ *
+ * The command starts a hold on recording an answer, and `accept` or `stop`
+ * after it ends the hold. What the hold refuses is `dgraph/gate.py`, as on
+ * Claude Code, where `hooks/settle.py` keeps the same fact.
+ */
+const SETTLE =
+  /The person is settling an open question \*\*with\*\* you\. They typed: *([a-z]*)/i
+const ENDS = ["accept", "stop"]
+
 /** The same switch both Claude Code hooks honour. Documented in the README. */
 function off(): boolean {
   const v = (process.env.DG_HOOK_OFF ?? "").trim()
@@ -63,6 +76,28 @@ export default Plugin.define({
     /** Sessions already given the brief. Cleared on compaction, since that is
      *  precisely when the context it provided was thrown away. */
     const briefed = new Set<string>()
+
+    /**
+     * Where a session's hold is kept: from `settle` until the person accepts
+     * an answer or stops. opencode's own storage for this plugin, because a
+     * conversation outlives the process and its hold has to as well.
+     */
+    const holdKey = (session: string) => `settling/${session}`
+
+    /** Whether this session is held, or one it was spawned from. A subagent has
+     *  a session of its own, and the hold is on the one the person typed in. */
+    const isHeld = async (session: string): Promise<boolean> => {
+      try {
+        let id: string | undefined = session
+        while (id) {
+          if (await ctx.storage.get(holdKey(id))) return true
+          id = (await ctx.session.get({ sessionID: id as any })).parentID
+        }
+      } catch (error) {
+        console.error("dear-guide could not read the hold on this session:", error)
+      }
+      return false
+    }
 
     /**
      * Run `dg` and hand back both halves of the answer. One spawn site, because
@@ -105,6 +140,21 @@ export default Plugin.define({
       const out = await dg("brief")
       return out && out.trim() ? out.trim() : null
     }
+
+    /** On with the command, off with `accept` or `stop`. Any other message
+     *  leaves it as it was. */
+    await ctx.session.hook("prompt", async (event) => {
+      if (!event.sessionID) return
+      const typed = SETTLE.exec(event.prompt?.text ?? "")
+      if (!typed) return
+      const key = holdKey(event.sessionID)
+      try {
+        if (ENDS.includes(typed[1].toLowerCase())) await ctx.storage.remove(key)
+        else await ctx.storage.set(key, true)
+      } catch (error) {
+        console.error("dear-guide could not change the hold on this session:", error)
+      }
+    })
 
     /**
      * The brief, once per session. V2 has no session-start hook either, so the
@@ -218,7 +268,10 @@ export default Plugin.define({
       // the same reason: it is the one thing separating a session the remit
       // applies to from every ordinary use of the host.
       const owned = Boolean((process.env.DG_AGENT ?? "").trim())
-      if (!owned && !TRIGGERS.some((t) => command.includes(t))) return
+      // A session that is settling a question skips it too: what is refused
+      // there depends on the session and not on a word this file may name.
+      const held = await isHeld(event.sessionID)
+      if (!owned && !held && !TRIGGERS.some((t) => command.includes(t))) return
 
       // `run`, not `dg`: that collapses every failure into null, and here the
       // failures differ. `dg gate` is written never to fail open — it catches
@@ -230,8 +283,11 @@ export default Plugin.define({
       // to a project that never had a graph.
       const { code, out } = await run(
         "gate", "--command", command, "--deadline", DEADLINE, "--json",
+        ...(held ? ["--settling"] : []),
       )
-      if (code === null || code === 127 || code === 2) return
+      // While held, a `dg` too old for `--settling` is not silent: the person
+      // ran this tool's own command, so the project has heard of it.
+      if (code === null || code === 127 || (code === 2 && !held)) return
       if (code !== 0) {
         console.error(
           `dg gate exited ${code} — this command was not checked against ` +

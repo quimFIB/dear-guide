@@ -18,6 +18,7 @@ import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 #: Three numbers and one relation: `DEADLINE < TIMEOUT < the host's own`, the
 #: last being `timeout` on this hook's entry in `hooks/hooks.json`.
@@ -91,6 +92,16 @@ def off() -> bool:
     return os.environ.get("DG_HOOK_OFF", "").strip() not in ("", "0", "false", "no")
 
 
+def settling(payload: dict) -> bool:
+    """Whether a person is settling a question in this session and has not
+    accepted an answer. `hooks/settle.py` keeps the file and says why; subagents
+    carry their session's id, so they are held with it."""
+    data = os.environ.get("CLAUDE_PLUGIN_DATA") or ""
+    session = os.path.basename(payload.get("session_id") or "")
+    return bool(data and session
+                and (Path(data) / "settling" / session).exists())
+
+
 def main() -> int:
     if off():
         return 0
@@ -124,7 +135,11 @@ def main() -> int:
     # same reason: it is the one thing that distinguishes a session the scope
     # applies to from every ordinary use of the host.
     owned = bool((os.environ.get("DG_AGENT") or "").strip())
-    if not owned and not any(t in command for t in ("commit", "rm")):
+    # A session that is settling a question skips it too: what is refused there
+    # depends on the session and not on a word this file may name.
+    held = settling(payload)
+    if not owned and not held and not any(
+            t in command for t in ("commit", "rm")):
         return 0
 
     dg = shutil.which("dg")
@@ -133,7 +148,7 @@ def main() -> int:
     try:
         r = subprocess.run(
             [dg, "gate", "--command", command, "--deadline", str(DEADLINE),
-             "--json"],
+             "--json", *(["--settling"] if held else [])],
             cwd=payload.get("cwd") or os.getcwd(), capture_output=True,
             text=True, errors="replace", timeout=TIMEOUT,
         )
@@ -156,7 +171,9 @@ def main() -> int:
         # here from `dg` never having been installed, so it is treated as that.
         return 0
 
-    if r.returncode in SILENT_EXITS:
+    # Not silent while held: the person ran this tool's own command, so this is
+    # no project that never heard of it. A `dg` older than the plugin lands here.
+    if r.returncode in SILENT_EXITS and not held:
         return 0
     if r.returncode != 0:
         say(UNCHECKED.format(how=f"dg gate exited {r.returncode}"))

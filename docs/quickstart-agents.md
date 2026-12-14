@@ -2,7 +2,7 @@
 
 A CLI only records what somebody remembers to run, and the thing that forgets is
 an agent working across many sessions. The plugin turns three of the four habits
-into mechanisms, for **Claude Code** and **opencode** alike, and adds eight
+into mechanisms, for **Claude Code** and **opencode** alike, and adds ten
 commands for the times you want to ask rather than wait to be told.
 
 |  | how |
@@ -10,7 +10,7 @@ commands for the times you want to ask rather than wait to be told.
 | **read the frontier first** | `dg brief` is injected at the start of every session, and again after a compaction — no rule in an instructions file, no "read this first" |
 | **know the discipline** | the `dear-guide` skill: the model, the rules, the flag-complete commands. Loaded on demand, not carried in every context |
 | **refuse the contradictions** | a `git commit` that would leave the graph invalid is denied, quoting the rule that broke and the command that fixes it |
-| **ask on demand** | `/dg:brief` `/dg:frontier` `/dg:tasks` `/dg:find` `/dg:context` `/dg:serve` `/dg:fanout` `/dg:version` — the same eight files on both hosts, `/dg-brief` and friends on opencode |
+| **ask on demand** | `/dg:brief` `/dg:frontier` `/dg:tasks` `/dg:find` `/dg:context` `/dg:serve` `/dg:fanout` `/dg:version` `/dg:procedure` `/dg:settle` — the same ten files on both hosts, `/dg-brief` and friends on opencode |
 
 The interesting parts live in `dg` — `dg brief`, `dg gate`, `dg context` — so
 each adapter is a few dozen lines of translation with no policy of its own, and
@@ -159,7 +159,7 @@ different repository is allowed, since it records nothing about this graph.
 
 ## The commands
 
-Nine files in `commands/` at the repo root, loaded by Claude Code from the
+Ten files in `commands/` at the repo root, loaded by Claude Code from the
 plugin and by opencode from a symlink. Each is a `description`, a `dg`
 invocation, and a sentence saying how to read the output — no policy, for the
 same reason the adapters have none.
@@ -178,6 +178,7 @@ from the prefix the install put on the link.
 | `/dg:fanout` | `/dg-fanout` | who holds a name, what each is holding, and what is staged — before running several agents against one graph |
 | `/dg:version` | `/dg-version` | the commit the installed `dg` is from — beta has no release number to print |
 | `/dg:procedure` | `/dg-procedure` | write down how this project decides: asks the owner one section at a time and saves `PROCEDURE.md`, which `dg brief` then names in every session with a person in it |
+| `/dg:settle [id]` | `/dg-settle [id]` | settle an open question together: what it asks, a small example, a proposal if there is one, and as much back and forth as you want. `dg decide` is refused until you type `/dg:settle accept`, or `/dg:settle stop` to end it with nothing recorded |
 
 Four of them are worth a note.
 

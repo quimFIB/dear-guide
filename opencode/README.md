@@ -34,7 +34,7 @@ Two things about those paths:
 - The directories are **plural** — `plugins/`, `commands/`. The singular form
   loads nothing and says nothing about it.
 - **`commands/` is at the repo root, not under `opencode/`.** It used to hold
-  one file for one host; it now holds the same eight files Claude Code loads
+  one file for one host; it now holds the same ten files Claude Code loads
   from the plugin root. One copy, two hosts — the arrangement the skill has
   always had.
 - **The link is named `dg-<file>`, not `<file>`.** Claude Code namespaces a
@@ -72,6 +72,7 @@ directory. The two mechanisms do not depend on them.
 | `/dg-context <id>` | every premise a decision or a task rests on — what to read before dispatching work |
 | `/dg-serve` | the graphs in a browser, started detached so the session keeps its prompt |
 | `/dg-fanout` | who holds a name, what each of them is holding, and what is staged — before running several agents against one graph |
+| `/dg-settle [id]` | settle an open question together: what it asks, a small example, a proposal, and as much back and forth as you want. `dg decide` is refused in that session until you type `/dg-settle accept`, or `/dg-settle stop` to end it with nothing recorded |
 | the agent write scope | when `$DG_AGENT` is set, `dg gate --write` judges every `write` and `edit` call. Out of scope throws, carrying the reason and saying whose call it is; in scope and unowned sessions cost nothing. Reads are never judged — `read` carries a `filePath` too and is deliberately absent. The policy is `$DG_WRITE`, shared with Claude Code; see `agentic/README.md`, and the second limit below for `patch` |
 | the commit gate | `dg gate` judges every `bash` call carrying one of `dg gate --triggers`' words — `commit` and `rm` today. It answers four ways: `deny` and `ask` both stop the call and arrive as the tool's error, carrying the reason and the fix, with `ask` saying whose call it is; `warn` stops nothing and is the fifth limit below; `allow` says nothing |
 | the `dear-guide` skill | loaded by opencode's own `skill` tool when a decision or a piece of work is in play |
@@ -80,7 +81,7 @@ directory. The two mechanisms do not depend on them.
 has to be in opencode's own environment, not in front of the command being run —
 the plugin's environment is the host's.
 
-## Six limits worth knowing
+## Seven limits worth knowing
 
 - **Subagents are judged on OpenCode 2.2.5, and earlier versions are
   unchecked.** `execute.before` runs there for the tools a subagent calls: a
@@ -147,6 +148,14 @@ the plugin's environment is the host's.
   two advisories that ride this channel. If the answer turns out to be the log,
   `client.tui.showToast` is the supported one — `PluginInput` hands the plugin
   an `OpencodeClient` for exactly this.
+- **The `/dg-settle` hold ends only with `/dg-settle accept` or `/dg-settle
+  stop`**, so a question asked in reply leaves it in place, and so does a plain
+  yes. What it refuses is `dg gate --settling`, the rule Claude Code relays too.
+  It is kept in opencode's storage for this plugin, so it outlives a restart,
+  and it covers the subagents a held session spawns, on a version that judges
+  them (the first limit above). A fork of the conversation is a new session and
+  is not held. Run end to end against 2.2.5, restarts and subagents included,
+  with a scripted model that tries to record on every message.
 - **No `host` floor: opencode's permissions are not a sandbox.** Claude Code runs
   its shell commands inside an operating-system sandbox a launcher configures,
   and that is what the `host` confinement floor is. opencode's `permission`

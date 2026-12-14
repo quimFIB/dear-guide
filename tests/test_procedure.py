@@ -162,3 +162,40 @@ def test_the_owners_answer_is_not_cross_examined():
                 ).read_text(encoding="utf-8")
     assert "Why:" not in template
     assert "<reason>" not in template
+
+
+# ---- settling a question with a person --------------------------------------
+
+
+def test_the_skill_waits_for_the_person_before_recording():
+    """Asked to settle a question, a model researched it and closed it with an
+    answer its owner had never seen. The skill told it to apply its own work
+    and said nothing about waiting."""
+    skill = (ROOT / "skills" / "dear-guide" / "SKILL.md").read_text(
+        encoding="utf-8")
+    section = skill.split("## Settling a question with a person")[1].split(
+        "\n## ")[0]
+    assert "Stop and wait" in section
+    assert section.index("example") < section.index("Propose an answer")
+    # Asked for, never imposed: without the command, agents open and close
+    # questions on their own.
+    assert section.strip().startswith(
+        "**Only when the person runs the `settle` slash command.**")
+    # And at the default that misled it.
+    apply_own = skill.split("Apply your own work")[1].split("\n### ")[0]
+    assert "Settling a question with a person" in apply_own
+
+
+def test_the_settle_command_points_at_the_skill_and_names_how_to_accept():
+    text = (ROOT / "commands" / "settle.md").read_text(encoding="utf-8")
+    assert "$ARGUMENTS" in text
+    assert "Settling a question with a person" in text
+    allowed = text.split("\nallowed-tools:")[1].split("\n")[0]
+    for write in ("decide", "apply", "reopen", "Bash(dg:*)"):
+        assert write not in allowed, write
+    # One file is the question and the acceptance, so a frontmatter block on
+    # `dg decide` would refuse the answer in the turn it was accepted.
+    assert "disallowed-tools" not in text
+    assert "/dg:settle accept" in text and "/dg-settle accept" in text
+    # No `!` line: it has to work where the graph is reached by --project.
+    assert "!`" not in text

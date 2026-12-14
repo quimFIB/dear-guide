@@ -503,6 +503,38 @@ def test_these_are_not_removals(command):
     assert gate.verdict(command)["verdict"] != "ask"
 
 
+@pytest.mark.parametrize("command", [
+    "dg decide D1 --answer x",
+    "dg --project /a/b decide D1",
+    "dg -C g decide D1",
+    "dg --project=g decide D1",
+    "/home/u/.local/bin/dg decide D1",
+    "cd g && dg decide D1",
+    "DG_EDIT=0 dg decide D1",
+])
+def test_recording_an_answer_is_refused_only_while_a_question_is_being_settled(
+        command):
+    v = gate.verdict(command, settling=True)
+    assert v["verdict"] == "deny"
+    assert "`accept`" in v["reason"] and "`stop`" in v["reason"]
+    assert gate.verdict(command)["verdict"] == "allow"
+
+
+@pytest.mark.parametrize("command", [
+    "dg show", "dg context D1 --full", "dg find decide", "dg apply",
+    "dg add --title 'what to decide'", "dg-agent decide", "xdg decide",
+    "echo 'unbalanced",
+])
+def test_settling_refuses_nothing_else(command):
+    assert gate.verdict(command, settling=True)["verdict"] == "allow"
+
+
+def test_settling_still_answers_the_other_rules(monkeypatch):
+    assert gate.verdict("dg rm D02", settling=True)["verdict"] == "ask"
+    monkeypatch.setenv("DG_HOOK_OFF", "1")
+    assert gate.verdict("dg decide D1", settling=True)["verdict"] == "allow"
+
+
 def test_a_removal_is_asked_about_even_where_there_is_no_project(tmp_path,
                                                                  monkeypatch):
     """The question is about intent, not about the store, so it does not depend

@@ -1732,6 +1732,10 @@ def gate(
         None, "--deadline", metavar="SECONDS",
         help="how long the caller will wait; this answers `deny` before it "
              "runs out rather than letting the caller give up in silence."),
+    settling: bool = typer.Option(
+        False, "--settling",
+        help="With --command: a person is settling a question and has not "
+             "accepted an answer, so refuse `dg decide`."),
 ) -> None:
     """Judge a shell command or a write before a host does it.
 
@@ -1762,7 +1766,8 @@ def gate(
     adapter may skip this command for a shell command containing none of them
     *only where `$DG_AGENT` is unset*. For an agent it must send everything:
     whether it may run `cargo` depends on `$DG_EXEC_ALLOW` and on no word in
-    the command, so a word list could only be widened by guessing. Neither
+    the command, so a word list could only be widened by guessing. The same
+    goes for a session being held with `--settling`. Neither
     applies to `--write`, which has no fast path at all — a path carries no
     substring that could tell an in-scope one from an out-of-scope one.
     """
@@ -1785,7 +1790,7 @@ def gate(
                   "ask them one at a time[/]")
         raise typer.Exit(2)
     v = (_gate.write_verdict(write, deadline=deadline) if write is not None
-         else _gate.verdict(command, deadline=deadline))
+         else _gate.verdict(command, deadline=deadline, settling=settling))
     if as_json:
         print(json.dumps(v, ensure_ascii=False))
         return

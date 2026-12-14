@@ -22,7 +22,29 @@
         ]
       }
     ],
+    "UserPromptExpansion": [
+      {
+        "matcher": "dg:settle",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/settle.py\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/settle.py\"",
+            "timeout": 15
+          }
+        ]
+      },
       {
         "matcher": "Bash",
         "hooks": [

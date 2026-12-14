@@ -343,6 +343,9 @@ leaving it staged means it exists only in a gitignored file — unless this
 project's procedure says the owner applies. In that case, stage the work, say
 what is staged, and stop.
 
+The one exception is a question the person opened with the `settle` slash
+command: see "Settling a question with a person" below.
+
 ### The store holds the synopsis; the file holds the development
 
 Every field here is one or two sentences — what somebody reads in a panel while
@@ -369,6 +372,32 @@ field behind *show all* so a graph that has not been tidied is still readable.
 Under a fan-out the launcher can make it a rule:
 `$DG_TERSE=on` refuses an over-long field at stage time, before the tray is
 touched. See `agentic/README.md`.
+
+## Settling a question with a person
+
+**Only when the person runs the `settle` slash command.** Otherwise this section
+does not apply: open and close questions as the rest of this skill says, so
+that your reasoning leaves a trace. It is a way of working and not a rule of
+the model, and where the project's own procedure says how a question is
+settled, that wins.
+
+One question at a time, in this order:
+
+1. **Say what the question is**, in a sentence or two of plain words: what has
+   to be chosen, and what turns on it.
+2. **Show the smallest example that exhibits it**, with the options side by
+   side. Run it if it can be run, and show what it printed. If the options
+   behave the same on it, say so, and show where they do differ.
+3. **Propose an answer if you have one**, with its cost, what would favour the
+   others, and the falsifier you would record. This step is optional: *"these
+   are the options and I cannot separate them"* is a complete report.
+4. **Stop and wait.** The call is theirs. They may ask questions, object or
+   change the draft for as long as they like, and none of that is an answer.
+   When the draft changes, show the whole of it again. Stage nothing until they
+   run the command again with `accept`; `dg decide` is refused until then, and
+   only they can lift that. With `stop`, nothing is recorded.
+5. **Record what they accepted**, with `dg decide` and `dg apply`. Their verdict
+   is the review, so there is no second one.
 
 ## Reversing one
 
