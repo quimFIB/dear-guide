@@ -51,8 +51,8 @@ Two things about those paths:
 Check it took:
 
 ```sh
-opencode2 plugin list   | grep dear-guide   # the plugin loaded
-opencode2 debug config  | grep dear-guide   # the plugin and the command loaded
+opencode plugin list   | grep dear-guide   # the plugin loaded
+opencode debug config  | grep dear-guide   # the plugin and the command loaded
 ```
 
 Project-scoped instead of user-scoped works for two of the three:

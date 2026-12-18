@@ -23,21 +23,21 @@ def test_the_opencode_adapter_parses():
     """No build step, so a syntax check is the only thing standing between a
     stray comma and a plugin that never loads. Node's `--check` does not strip
     type annotations, so the real V2 loader is the check: if the adapter is
-    installed in the opencode config, `opencode2 plugin list` parses and loads
+    installed in the opencode config, `opencode plugin list` parses and loads
     it, and a failure shows up as a missing plugin."""
-    if shutil.which("opencode2") is None:
-        pytest.skip("opencode2 not installed")
+    if shutil.which("opencode") is None:
+        pytest.skip("opencode not installed")
     installed = Path.home() / ".config/opencode/plugins/dear-guide.ts"
     if not installed.exists():
         pytest.skip("adapter is not installed in the opencode config")
     last = None
     for _ in range(5):
-        last = subprocess.run(["opencode2", "plugin", "list"],
+        last = subprocess.run(["opencode", "plugin", "list"],
                               capture_output=True, text=True, timeout=60)
         if last.returncode == 0 and "dear-guide" in last.stdout:
             return
         time.sleep(1)
-    pytest.fail(f"opencode2 did not load dear-guide:\n{last.stdout}\n{last.stderr}")
+    pytest.fail(f"opencode did not load dear-guide:\n{last.stdout}\n{last.stderr}")
 
 
 def test_the_opencode_adapter_decides_nothing_either():
